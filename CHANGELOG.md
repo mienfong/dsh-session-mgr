@@ -4,6 +4,18 @@
 
 All notable changes to `dsh-session-mgr` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.11] - 2026-11-30
+
+### 中文
+
+#### 修复
+- **汇入不会再装出同一个会话的第二份副本。** 以前汇入只检查「所选工作区的目标目录」是否已存在；如果同一个 id 已存在于本机的**另一个工作区**（典型场景：想搬移会话，或从某个工作区汇出后又汇入到别的工作区），汇入会照常成功，于是同一个 id 出现在两个 project 目录里。DSH 的 JSONL 后端要求 id 在整个 sessions 根目录内唯一，一旦重复，启动与每次会话列表都会直接抛 `duplicate JSONL session id ... appears in multiple project directories`，整个应用无法使用，只能手动搬走副本。现在汇入前会扫描整个 sessions 根目录的所有 project bucket，同 id 已存在于其他工作区就拒绝（`409 import-session-exists`），并在消息里提示改用「移动」或先删除旧副本；安装完成后还会再扫一次，万一期间有并发写入第二份就回滚本次安装。界面上的错误消息也同步说明这个情况。([#11](https://github.com/mienfong/dsh-session-mgr/issues/11)，感谢 @sxyysh 回报)
+
+### English
+
+#### Fixes
+- **An import can no longer install a second copy of the same session.** The import used to check only whether the destination directory for the selected workspace existed. When the same id already lived in **another workspace** on the same machine — the usual case being a user who meant to move the session, or who exported it from one workspace and re-imported it into another — the import succeeded and the id ended up in two project directories. DSH's JSONL backend requires an id to be unique across the entire sessions root; with a duplicate, startup and every session listing throw `duplicate JSONL session id ... appears in multiple project directories`, leaving the whole app unusable until the extra copy is removed by hand. The import now scans every project bucket under the sessions root first and refuses with `409 import-session-exists` when the id lives in another workspace, pointing at Move instead (or asking to delete the existing copy); after installing, it scans again and rolls the install back if a concurrent writer added a second copy in the meantime. The UI's error message now explains this case too. ([#11](https://github.com/mienfong/dsh-session-mgr/issues/11), thanks @sxyysh)
+
 ## [0.6.10] - 2026-11-17
 
 ### 中文

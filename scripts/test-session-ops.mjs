@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { generationLogVersion, resolveExistingLogPath, retargetProjectionCache, pruneProjectionCacheRecord, encodeSegment, decodeSegment, findUnreadableSessions, selectStaleTitleIds, pruneTitleCache, applyTitleResults, errorStatus, emptyListing, findPackageLog, rewriteLogHeader, scanZstdFrames, VERSION } from "../lib/host.js";
+import { generationLogVersion, resolveExistingLogPath, retargetProjectionCache, pruneProjectionCacheRecord, encodeSegment, decodeSegment, findUnreadableSessions, selectStaleTitleIds, pruneTitleCache, applyTitleResults, errorStatus, emptyListing, findPackageLog, rewriteLogHeader, scanZstdFrames, bucketsContainingSession, VERSION } from "../lib/host.js";
 
 const CHECKSUM = { params: { [constants.ZSTD_c_checksumFlag]: 1 } };
 const exists = (path) => stat(path).then(() => true, () => false);
@@ -397,6 +397,36 @@ try {
   await rm(pkgWork, { recursive: true, force: true });
 }
 
+// A session id must be unique across the whole sessions root: the backend
+// refuses every list call when one id sits in two project buckets, so import
+// has to find a copy in ANY bucket before it installs another one.
+console.log("\nSESSION BUCKET SCAN");
+await checkAsync("finds the id in every project bucket that holds it", async () => {
+  const root = await mkdtemp(join(tmpdir(), "dsh-buckets-"));
+  try {
+    const id = "session-bucket-0001";
+    const bucketA = join(root, "proj-a");
+    const bucketB = join(root, "proj-b");
+    const bucketC = join(root, "proj-c");
+    await mkdir(join(bucketA, encodeSegment(id)), { recursive: true });
+    await mkdir(join(bucketB, encodeSegment(id)), { recursive: true });
+    await mkdir(join(bucketC, "session-other"), { recursive: true });
+    const found = await bucketsContainingSession(root, id);
+    assert.deepEqual(found.sort(), [bucketA, bucketB].sort());
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+await checkAsync("returns no buckets for a missing root or an unknown id", async () => {
+  const root = await mkdtemp(join(tmpdir(), "dsh-buckets-"));
+  try {
+    assert.deepEqual(await bucketsContainingSession(join(root, "nope"), "session-x"), []);
+    assert.deepEqual(await bucketsContainingSession(root, "session-x"), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 console.log("\nHEADER DEFAULTS");
 check("a plaintext import header gains isSeeded when the package omitted it", () => {
   const raw = Buffer.from('{"type":"session","version":4,"id":"session-x","cwd":"D:/Old"}\n{"type":"turn/start"}\n');
@@ -436,6 +466,7 @@ check("a conflict with the current state is 409", () => {
   assert.equal(errorStatus("session-running"), 409);
   assert.equal(errorStatus("already-in-workspace"), 409);
   assert.equal(errorStatus("backup-collision"), 409);
+  assert.equal(errorStatus("import-session-exists"), 409);
 });
 check("a missing session is 404", () => {
   assert.equal(errorStatus("session-not-found"), 404);

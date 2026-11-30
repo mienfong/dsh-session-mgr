@@ -357,6 +357,54 @@ try {
   await rm(roundTripWork, { recursive: true, force: true });
 }
 
+// --- 13. The same session id in ANOTHER workspace must be refused. Installing
+//         a second copy makes the JSONL backend reject every list call for the
+//         whole sessions root ("duplicate JSONL session id ... appears in
+//         multiple project directories"), which takes DSH down; the guard has
+//         to look beyond the selected workspace's bucket.
+const crossWork = await mkdtemp(join(tmpdir(), "dsm-import-cross-"));
+try {
+  const workspaceA = join(crossWork, "workspace-a");
+  const workspaceB = join(crossWork, "workspace-b");
+  await mkdir(workspaceA, { recursive: true });
+  await mkdir(workspaceB, { recursive: true });
+  const crossId = `session-${randomUUID()}`;
+  const crossArchive = join(crossWork, "pkg.zip");
+  const crossHeader = JSON.stringify({ type: "session", version: 4, id: crossId, createdAt, cwd: fakeCwd, delegationDepth: 0 });
+  await writeFile(crossArchive, makeZip([
+    { name: "manifest.json", data: Buffer.from(JSON.stringify({
+      schema: 1, kind: "dsh-session-export", sessionId: crossId, version: 4, createdAt,
+      cwd: fakeCwd, delegationDepth: 0, logName: "session.v4.jsonl", attachments: []
+    }, null, 2)) },
+    { name: "session.v4.jsonl", data: Buffer.from(`${crossHeader}\n`) }
+  ]));
+  const intoA = await post("/import", { sourcePath: crossArchive, targetPath: workspaceA });
+  check("import into the first workspace succeeds", intoA.status === 200, `status=${intoA.status}`);
+  const intoB = await post("/import", { sourcePath: crossArchive, targetPath: workspaceB });
+  check(
+    "the same id is refused in another workspace",
+    intoB.status === 409 && intoB.json?.error?.code === "import-session-exists",
+    `status=${intoB.status} code=${intoB.json?.error?.code}`
+  );
+  const bucketB = join(sessionsRoot, projectKey(resolve(workspaceB)));
+  check(
+    "the second workspace bucket stayed empty",
+    (await readdir(bucketB).catch(() => [])).length === 0,
+    (await readdir(bucketB).catch(() => [])).join(",")
+  );
+  const crossList = await post("/list", {});
+  check(
+    "list route healthy and the session still listed once",
+    crossList.status === 200 && crossList.json.sessions.filter((s) => s.id === crossId).length === 1,
+    `status=${crossList.status}`
+  );
+  const crossCleanup = await post("/delete", { sessionId: crossId });
+  check("cross-workspace session cleaned up", crossCleanup.status === 200 && crossCleanup.json.deleted === true, `status=${crossCleanup.status}`);
+  await rm(join(sessionsRoot, projectKey(resolve(workspaceA))), { recursive: true, force: true });
+} finally {
+  await rm(crossWork, { recursive: true, force: true });
+}
+
 const failed = results.filter((ok) => !ok).length;
 console.log(failed === 0 ? "\nLIVE IMPORT TEST PASSED" : `\nLIVE IMPORT TEST FAILED (${failed} check(s))`);
 process.exit(failed === 0 ? 0 : 1);
