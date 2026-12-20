@@ -4,6 +4,32 @@
 
 All notable changes to `dsh-session-mgr` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.12] - 2026-12-20
+
+### 中文
+
+#### 新增
+- **工作区分组可以折叠了。** 会话管理页里的每个工作区、未分组，以及「无法读取的会话文件夹」标题列，现在都可以点击折叠／展开（列首的 ▾ 会随之转向）。折叠后只保留标题与数量，操作按钮仍按已勾选的会话生效。折叠选择保存在浏览器的 `localStorage`，下次打开页面仍会保持；也可以用键盘 Enter／空格切换。
+
+#### 清理
+- **移除过时的插件宣告。** `dsh.client.inject` 里已不存在的 `@deepseek-ai/dsh-client-runtime`（0.2.x 起就没有这个包）已删除；`peerDependencies` 里的 `react`／`react-dom` 也已移除——React 由 DSH 运行时提供，不再需要版本宣告。
+
+#### 修复
+- **「无法读取的会话文件夹」标题不再重复显示数量。** 标题文字本身已带数量，旁边又挂了一次数字徽章；现在只显示标题文字里的那一个。
+- **会话标题列的「移动…」按钮失败时不再静默。** 若读取工作区列表失败，以前错误只存在状态里却没有任何画面显示（对话框没开），现在会在按钮旁显示错误消息。
+
+### English
+
+#### Added
+- **Workspace groups can be collapsed.** Every workspace header, the ungrouped group and the "unreadable session folders" header on the session manager page now toggle collapse/expand when clicked (the ▾ marker turns accordingly). Collapsing keeps just the header and its count, and batch actions still apply to the sessions already selected. The choice is remembered in `localStorage` across reloads, and Enter/Space toggle it from the keyboard.
+
+#### Cleanup
+- **Dropped stale manifest declarations.** Removed `@deepseek-ai/dsh-client-runtime` from `dsh.client.inject` (the package has not existed since 0.2.x) and removed `react` / `react-dom` from `peerDependencies` — React is supplied by the DSH runtime, so the version declaration is no longer needed.
+
+#### Fixes
+- **The "unreadable session folders" header no longer shows its count twice.** The label already contained the number and a count badge was rendered next to it; now only the label's number shows.
+- **The header "Move…" button no longer fails silently.** If loading the workspace list failed, the error was stored in state but never rendered (the dialog never opened); it is now shown beside the button.
+
 ## [0.6.11] - 2026-11-30
 
 ### 中文

@@ -35,6 +35,7 @@ Move, archive, restore, backup and delete conversations — including archived o
 | **Delete** | Permanently erase a conversation from disk, behind a red **double-confirm** dialog. |
 | **Trilingual UI** | English / 简体中文 / 繁體中文 — follows the harness language setting; the 简体/繁體 switch lives inside the plugin page. |
 | **Header quick action** | "Move to Workspace" for the currently open conversation. |
+| **Collapsible groups** | Click a workspace header to collapse/expand the group (including the ungrouped and unreadable folders); the state is kept in the browser. |
 
 Both **per-row** and **batch** operations are supported (move / archive / restore / backup / delete selected).
 
@@ -154,6 +155,7 @@ The pure helpers in `lib/host.js` (path encoding, zstd frame scan, header rewrit
 
 ```sh
 node scripts/test-i18n.mjs           # trilingual key / error-code parity (mechanical self-check)
+node scripts/test-collapse.mjs       # collapsible workspace groups (click/keyboard, persistence)
 node scripts/test-session-ops.mjs    # session-operation seam (generation fallback, cache re-key/prune)
 node scripts/test-move.mjs           # synthetic-data tests
 node scripts/test-real.mjs           # tests against a COPY of a real session
