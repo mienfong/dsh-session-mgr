@@ -33,4 +33,4 @@ Add or update tests for any change to `lib/host.js`.
 
 ## License
 
-By contributing you agree that your contributions are under the [MIT](LICENSE) license.
+By contributing you agree that your contributions are under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) license.

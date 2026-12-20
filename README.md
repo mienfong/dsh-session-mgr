@@ -4,7 +4,7 @@
 
 在设置页直接对「会话」与「已归档会话」进行移动、归档、恢复、备份与删除，并可跨工作区操作。
 
-[**English**](README.EN.md) · [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · ![dsh](https://img.shields.io/npm/v/dsh-session-mgr?label=dsh%20web%20plugin&color=blueviolet)
+[**English**](README.EN.md) · [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE) · ![dsh](https://img.shields.io/npm/v/dsh-session-mgr?label=dsh%20web%20plugin&color=blueviolet)
 
 ---
 
@@ -212,4 +212,4 @@ DSH 升级后（会话格式版本可能变动），跑这一组即可确认本�
 
 ## 授权
 
-[MIT](LICENSE)
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)
